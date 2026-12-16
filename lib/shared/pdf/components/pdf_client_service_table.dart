@@ -12,9 +12,9 @@ class PdfClientServiceTable extends pw.StatelessWidget {
 
   @override
   pw.Widget build(pw.Context context) {
-    final DateTime? effectiveDate = Formatters.extractDateFromDescription(
-      servico.historico,
-    );
+    final DateTime? effectiveDate =
+        Formatters.parseDate(servico.dataAtendimentoEfetivoString) ??
+        servico.dataAtendimentoEfetivo;
 
     return pw.Table(
       border: pw.TableBorder.all(color: PdfColors.black, width: 0.5),

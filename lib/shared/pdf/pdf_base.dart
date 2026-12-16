@@ -6,9 +6,9 @@ import 'package:serv_oeste/shared/utils/formatters/formatters.dart';
 
 class PDFBase {
   static pw.Widget buildClientServiceTable(Servico servico, Cliente cliente) {
-    final DateTime? effectiveDate = Formatters.extractDateFromDescription(
-      servico.historico,
-    );
+    final DateTime? effectiveDate =
+        Formatters.parseDate(servico.dataAtendimentoEfetivoString) ??
+        servico.dataAtendimentoEfetivo;
 
     return pw.Table(
       border: pw.TableBorder.all(color: PdfColors.black, width: 0.5),

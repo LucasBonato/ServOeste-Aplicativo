@@ -71,7 +71,7 @@ class Formatters {
 
     final month = parts[0];
     final day = parts[1];
-    final year = parts[2];
+    final year = parts[2].length == 2 ? '20${parts[2]}' : parts[2];
 
     return '$day/$month/$year';
   }

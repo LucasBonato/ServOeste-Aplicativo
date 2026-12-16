@@ -8,7 +8,9 @@ class PdfDescriptionSection extends pw.StatelessWidget {
 
   @override
   pw.Widget build(pw.Context context) {
-    final List<Map<String, String>> entries = Formatters.parseServiceHistory(description ?? '');
+    final List<Map<String, String>> entries = Formatters.parseServiceHistory(
+      description ?? '',
+    );
 
     if (entries.isEmpty) {
       return pw.Container(
@@ -39,14 +41,16 @@ class PdfDescriptionSection extends pw.StatelessWidget {
 
         final isLast = index == entries.length - 1;
 
-        final date = Formatters.formatDateForHistory(entry['data']);
+        final date = entry['data'] ?? '';
 
         return pw.Container(
           decoration: pw.BoxDecoration(
             border: pw.Border(
               left: pw.BorderSide(),
               right: pw.BorderSide(),
-              bottom: pw.BorderSide(style: isLast ? pw.BorderStyle.solid : pw.BorderStyle.none),
+              bottom: pw.BorderSide(
+                style: isLast ? pw.BorderStyle.solid : pw.BorderStyle.none,
+              ),
             ),
           ),
           padding: const pw.EdgeInsets.all(8),

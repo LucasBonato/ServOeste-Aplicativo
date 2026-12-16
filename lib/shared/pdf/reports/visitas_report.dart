@@ -92,9 +92,9 @@ class VisitasReport extends PdfReport {
   }
 
   pw.Widget _buildHistoricoTable(Servico servico) {
-    DateTime? effectiveDate = Formatters.extractDateFromDescription(
-      servico.historico,
-    );
+    DateTime? effectiveDate =
+        servico.dataAtendimentoEfetivo ??
+        Formatters.extractDateFromDescription(servico.historico);
 
     if (effectiveDate == null && servico.dataAtendimentoPrevisto != null) {
       effectiveDate = servico.dataAtendimentoPrevisto;
