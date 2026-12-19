@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucid_validation/lucid_validation.dart';
+
 import 'package:serv_oeste/features/cliente/domain/entities/cliente.dart';
 import 'package:serv_oeste/features/cliente/domain/entities/cliente_form.dart';
 import 'package:serv_oeste/features/cliente/presentation/bloc/cliente_bloc.dart';
 import 'package:serv_oeste/features/cliente/presentation/widgets/cliente_form_widget.dart';
+
 import 'package:serv_oeste/features/servico/domain/entities/servico.dart';
 import 'package:serv_oeste/features/servico/domain/entities/servico_form.dart';
 import 'package:serv_oeste/features/servico/domain/validators/servico_validator.dart';
 import 'package:serv_oeste/features/servico/presentation/bloc/servico_bloc.dart';
 import 'package:serv_oeste/features/servico/presentation/widgets/servico_form_widget.dart';
+
 import 'package:serv_oeste/features/tecnico/presentation/bloc/tecnico_bloc.dart';
+
 import 'package:serv_oeste/shared/models/error/error_entity.dart';
 import 'package:serv_oeste/shared/widgets/formFields/field_labels.dart';
 import 'package:serv_oeste/shared/widgets/layout/report_menu_action_button.dart';
@@ -19,6 +23,7 @@ import 'package:serv_oeste/shared/widgets/screen/cards/card_builder_form.dart';
 import 'package:serv_oeste/shared/widgets/screen/client_selection_modal.dart';
 import 'package:serv_oeste/shared/widgets/screen/elevated_form_button.dart';
 import 'package:serv_oeste/shared/widgets/screen/history_service_table.dart';
+
 import 'package:skeletonizer/skeletonizer.dart';
 
 class ServicoUpdateScreen extends StatefulWidget {
@@ -40,106 +45,192 @@ class _ServicoUpdateScreenState extends State<ServicoUpdateScreen> {
   late final TecnicoBloc _tecnicoBloc;
   late final ClienteBloc _clienteBloc;
 
-  late TextEditingController _nomeTecnicoController;
-  late TextEditingController _nomeClienteController;
-  late TextEditingController _enderecoController;
+  late final TextEditingController _nomeTecnicoController;
+  late final TextEditingController _nomeClienteController;
+  late final TextEditingController _enderecoController;
 
-  late ServicoValidator _servicoUpdateValidator;
+  late final ServicoValidator _servicoUpdateValidator;
 
   final ServicoForm _servicoUpdateForm = ServicoForm();
   final ClienteForm _clienteUpdateForm = ClienteForm();
+
   final GlobalKey<FormState> _servicoFormKey = GlobalKey<FormState>();
-  final GlobalKey<FormState> _clienteFormKey = GlobalKey<FormState>();
+
   bool deactivateClientFields = false;
-  late int _requestedClientId;
+
+  int? _requestedClientId;
   int? _loadedClientId;
+  int? _loadedServiceId;
+
+  bool _hasManuallySelectedClient = false;
+
+  bool get _isClientLoaded =>
+      _loadedClientId != null &&
+      _loadedClientId == _requestedClientId &&
+      _loadedClientId == _servicoUpdateForm.getIdCliente();
+
+  bool get _isServiceLoaded => _loadedServiceId == widget.id;
+
+  void _clearClientFields() {
+    deactivateClientFields = false;
+
+    _nomeClienteController.clear();
+
+    _clienteUpdateForm.setNome('');
+    _clienteUpdateForm.setTelefoneFixo('');
+    _clienteUpdateForm.setTelefoneCelular('');
+    _clienteUpdateForm.setMunicipio('');
+    _clienteUpdateForm.setBairro('');
+    _clienteUpdateForm.setRua('');
+    _clienteUpdateForm.setNumero('');
+    _clienteUpdateForm.setComplemento('');
+  }
+
+  void _loadClient(int clientId, {bool manuallySelected = false}) {
+    if (manuallySelected) {
+      _hasManuallySelectedClient = true;
+    }
+
+    if (_requestedClientId == clientId) return;
+
+    setState(() {
+      _requestedClientId = clientId;
+      _loadedClientId = null;
+
+      _clearClientFields();
+    });
+
+    _clienteBloc.add(ClienteSearchOneEvent(id: clientId));
+  }
 
   void _getSelectedClientById(String id) {
-    int? convertedId = int.tryParse(id);
+    final convertedId = int.tryParse(id);
 
     if (convertedId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text("ID inválido. Por favor, selecione um serviço."),
+        const SnackBar(
+          content: Text('ID inválido. Por favor, selecione um serviço.'),
           backgroundColor: Colors.red,
         ),
       );
+
       return;
     }
 
-    setState(() {
-      _requestedClientId = convertedId;
-      _loadedClientId = null;
-    });
-    _clienteBloc.add(ClienteSearchOneEvent(id: convertedId));
+    _loadClient(convertedId, manuallySelected: true);
   }
 
   void _setClientFieldsValues(Cliente cliente) {
     if (cliente.id != _requestedClientId) return;
+
     deactivateClientFields = false;
+
     _nomeClienteController.text = cliente.nome ?? '';
+
     _clienteUpdateForm.setNome(cliente.nome ?? '');
+
     _clienteUpdateForm.setTelefoneFixo(cliente.telefoneFixo ?? '');
+
     _clienteUpdateForm.setTelefoneCelular(cliente.telefoneCelular ?? '');
+
     _clienteUpdateForm.setMunicipio(cliente.municipio ?? '');
+
     _clienteUpdateForm.setBairro(cliente.bairro ?? '');
 
-    List<String> enderecoParts = cliente.endereco?.split(',') ?? [];
+    final List<String> enderecoParts = cliente.endereco?.split(',') ?? [];
 
     _clienteUpdateForm.setRua(
       enderecoParts.isNotEmpty ? enderecoParts.first.trim() : '',
     );
+
     _clienteUpdateForm.setNumero(
       enderecoParts.length > 1 ? enderecoParts[1].trim() : '',
     );
+
     _clienteUpdateForm.setComplemento(
       enderecoParts.length > 2 ? enderecoParts.sublist(2).join(',').trim() : '',
     );
 
     _servicoUpdateForm.setIdCliente(cliente.id);
+
     _servicoUpdateForm.setNomeCliente(cliente.nome ?? '');
+
     deactivateClientFields = true;
-    setState(() => _loadedClientId = cliente.id);
+
+    setState(() {
+      _loadedClientId = cliente.id;
+    });
   }
 
   void _populateServicoFormWithState(Servico servico) {
     if (servico.id != widget.id) return;
 
+    final bool preserveManualSelection = _hasManuallySelectedClient;
+
+    final int? selectedClientId = _requestedClientId;
+
+    final String selectedClientName = _nomeClienteController.text;
+
     final originalId = _servicoUpdateForm.id.value;
 
-    _nomeTecnicoController.text = servico.nomeTecnico ?? "";
+    _nomeTecnicoController.text = servico.nomeTecnico ?? '';
+
     _servicoUpdateForm.setForm(servico);
 
     _servicoUpdateForm.setId(originalId ?? widget.id);
+
+    _loadedServiceId = servico.id;
+
+    if (preserveManualSelection && selectedClientId != null) {
+      _servicoUpdateForm.setIdCliente(selectedClientId);
+
+      _servicoUpdateForm.setNomeCliente(selectedClientName);
+
+      return;
+    }
+
     if (servico.idCliente != _requestedClientId) {
-      _getSelectedClientById(servico.idCliente.toString());
+      _loadClient(servico.idCliente);
     }
   }
 
   bool _isValidForm() {
-    _clienteFormKey.currentState?.validate();
     _servicoFormKey.currentState?.validate();
 
     final ValidationResult response = _servicoUpdateValidator.validate(
       _servicoUpdateForm,
     );
+
     return response.isValid;
   }
 
   void _updateServico() {
-    if (!_isValidForm()) {
+    if (!_isServiceLoaded || !_isClientLoaded) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Aguarde o carregamento dos dados do serviço e do cliente.',
+          ),
+        ),
+      );
+
       return;
     }
 
-    Servico servico = Servico.fromForm(_servicoUpdateForm);
+    if (!_isValidForm()) return;
+
+    final Servico servico = Servico.fromForm(_servicoUpdateForm);
+
     _servicoBloc.add(ServicoUpdateEvent(servico: servico));
   }
 
   void _handleError(ServicoErrorState state) {
-    ErrorEntity error = state.error;
+    final ErrorEntity error = state.error;
 
     _servicoUpdateValidator.applyBackendError(error);
+
     _servicoFormKey.currentState?.validate();
+
     _servicoUpdateValidator.cleanExternalErrors();
   }
 
@@ -178,24 +269,26 @@ class _ServicoUpdateScreenState extends State<ServicoUpdateScreen> {
       validator: _servicoUpdateValidator,
       tecnicoBloc: _tecnicoBloc,
       nameTecnicoController: _nomeTecnicoController,
-      submitText: "",
+      submitText: '',
       onSubmit: () {},
-      successMessage: 'Serviço atualizado com sucesso! (Caso ele não esteja atualizado, recarregue a página)',
+      successMessage:
+          'Serviço atualizado com sucesso! '
+          '(Caso ele não esteja atualizado, recarregue a página)',
       isUpdate: true,
     );
   }
 
   Widget _buildMainFormLayout(bool isMobile) {
     final Widget serviceForm = CardBuilderForm(
-      title: "Serviço",
+      title: 'Serviço',
       child: _buildServiceForm(),
     );
 
     final List<Widget> children = [
-      CardBuilderForm(title: "Cliente", child: _buildClientForm()),
+      CardBuilderForm(title: 'Cliente', child: _buildClientForm()),
       const SizedBox(height: 12),
       ElevatedFormButton(
-        text: "Trocar Cliente",
+        text: 'Trocar Cliente',
         onPressed: () => _showClientSelectionModal(context),
       ),
       if (isMobile) ...[const SizedBox(height: 12), serviceForm],
@@ -206,6 +299,7 @@ class _ServicoUpdateScreenState extends State<ServicoUpdateScreen> {
     if (isMobile) {
       return Column(children: children);
     }
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -227,21 +321,26 @@ class _ServicoUpdateScreenState extends State<ServicoUpdateScreen> {
   @override
   void initState() {
     super.initState();
+
     _servicoUpdateForm.setId(widget.id);
+
     _nomeTecnicoController = TextEditingController();
     _nomeClienteController = TextEditingController();
     _enderecoController = TextEditingController();
+
     _servicoBloc = context.read<ServicoBloc>();
     _tecnicoBloc = context.read<TecnicoBloc>();
     _clienteBloc = context.read<ClienteBloc>();
-    _requestedClientId = widget.clientId;
 
     _servicoUpdateValidator = ServicoValidator(
       servicoForm: _servicoUpdateForm,
       isUpdate: true,
     );
 
+    _requestedClientId = widget.clientId;
+
     _servicoBloc.add(ServicoSearchOneEvent(id: widget.id));
+
     _clienteBloc.add(ClienteSearchOneEvent(id: widget.clientId));
   }
 
@@ -257,6 +356,8 @@ class _ServicoUpdateScreenState extends State<ServicoUpdateScreen> {
           listener: (context, state) {
             if (state is ServicoUpdateSuccessState) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted) return;
+
                 if (Navigator.canPop(context)) {
                   Navigator.pop(context, true);
                 }
@@ -281,15 +382,19 @@ class _ServicoUpdateScreenState extends State<ServicoUpdateScreen> {
             current is ServicoSearchOneSuccessState ||
             current is ServicoSearchOneLoadingState,
         builder: (context, state) {
+          final bool isServiceLoaded =
+              state is ServicoSearchOneSuccessState &&
+              state.servico.id == widget.id &&
+              _isServiceLoaded;
+
+          final bool canGenerateReport = isServiceLoaded && _isClientLoaded;
+
           return BaseFormScreen(
             shouldActivateEvent: false,
             sizeMultiplier: 2,
-            title: "Consultar/Atualizar Serviço",
+            title: 'Consultar/Atualizar Serviço',
             actions: [
-              if (state is ServicoSearchOneSuccessState &&
-                  state.servico.id == widget.id &&
-                  _servicoUpdateForm.getIdCliente() != null &&
-                  _loadedClientId == _servicoUpdateForm.getIdCliente())
+              if (canGenerateReport)
                 Container(
                   padding: const EdgeInsets.only(right: 24),
                   child: ReportMenuActionButton(
@@ -300,12 +405,12 @@ class _ServicoUpdateScreenState extends State<ServicoUpdateScreen> {
             ],
             child: Skeletonizer(
               enabled: false,
-              // enabled: state is ServicoSearchOneLoadingState,
               child: Column(
                 children: [
                   LayoutBuilder(
                     builder: (context, constraints) {
                       final bool isMobile = constraints.maxWidth < 950;
+
                       return _buildMainFormLayout(isMobile);
                     },
                   ),
@@ -315,13 +420,13 @@ class _ServicoUpdateScreenState extends State<ServicoUpdateScreen> {
                     child: Column(
                       children: [
                         ElevatedFormButton(
-                          text: "Ver Histórico de Atendimento",
+                          text: 'Ver Histórico de Atendimento',
                           onPressed: () =>
                               buildDescriptionHistoryDialog(context),
                         ),
                         const SizedBox(height: 16),
                         ElevatedFormButton(
-                          text: "Atualizar Serviço",
+                          text: 'Atualizar Serviço',
                           onPressed: _updateServico,
                         ),
                       ],
@@ -341,6 +446,7 @@ class _ServicoUpdateScreenState extends State<ServicoUpdateScreen> {
     _nomeTecnicoController.dispose();
     _nomeClienteController.dispose();
     _enderecoController.dispose();
+
     super.dispose();
   }
 }
