@@ -1,6 +1,7 @@
 ﻿/// Central configuration for OpenTelemetry instrumentation.
 ///
 /// Overridable at build/run time via `--dart-define`:
+/// - `OTEL_SDK_DISABLED`: disable export of traces, logs, and metrics
 /// - `OTEL_EXPORTER_OTLP_ENDPOINT`: OTLP/HTTP endpoint
 /// - `OTEL_TRACES_SAMPLER`: trace sampling strategy
 ///   (always_on/always_off/traceidratio/parentbased_traceidratio)

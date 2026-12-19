@@ -51,6 +51,8 @@ class _ServicoUpdateScreenState extends State<ServicoUpdateScreen> {
   final GlobalKey<FormState> _servicoFormKey = GlobalKey<FormState>();
   final GlobalKey<FormState> _clienteFormKey = GlobalKey<FormState>();
   bool deactivateClientFields = false;
+  late int _requestedClientId;
+  int? _loadedClientId;
 
   void _getSelectedClientById(String id) {
     int? convertedId = int.tryParse(id);
@@ -65,10 +67,15 @@ class _ServicoUpdateScreenState extends State<ServicoUpdateScreen> {
       return;
     }
 
+    setState(() {
+      _requestedClientId = convertedId;
+      _loadedClientId = null;
+    });
     _clienteBloc.add(ClienteSearchOneEvent(id: convertedId));
   }
 
   void _setClientFieldsValues(Cliente cliente) {
+    if (cliente.id != _requestedClientId) return;
     deactivateClientFields = false;
     _nomeClienteController.text = cliente.nome ?? '';
     _clienteUpdateForm.setNome(cliente.nome ?? '');
@@ -92,15 +99,21 @@ class _ServicoUpdateScreenState extends State<ServicoUpdateScreen> {
     _servicoUpdateForm.setIdCliente(cliente.id);
     _servicoUpdateForm.setNomeCliente(cliente.nome ?? '');
     deactivateClientFields = true;
+    setState(() => _loadedClientId = cliente.id);
   }
 
   void _populateServicoFormWithState(Servico servico) {
+    if (servico.id != widget.id) return;
+
     final originalId = _servicoUpdateForm.id.value;
 
     _nomeTecnicoController.text = servico.nomeTecnico ?? "";
     _servicoUpdateForm.setForm(servico);
 
     _servicoUpdateForm.setId(originalId ?? widget.id);
+    if (servico.idCliente != _requestedClientId) {
+      _getSelectedClientById(servico.idCliente.toString());
+    }
   }
 
   bool _isValidForm() {
@@ -221,6 +234,7 @@ class _ServicoUpdateScreenState extends State<ServicoUpdateScreen> {
     _servicoBloc = context.read<ServicoBloc>();
     _tecnicoBloc = context.read<TecnicoBloc>();
     _clienteBloc = context.read<ClienteBloc>();
+    _requestedClientId = widget.clientId;
 
     _servicoUpdateValidator = ServicoValidator(
       servicoForm: _servicoUpdateForm,
@@ -273,7 +287,9 @@ class _ServicoUpdateScreenState extends State<ServicoUpdateScreen> {
             title: "Consultar/Atualizar Serviço",
             actions: [
               if (state is ServicoSearchOneSuccessState &&
-                  _servicoUpdateForm.getIdCliente() != null)
+                  state.servico.id == widget.id &&
+                  _servicoUpdateForm.getIdCliente() != null &&
+                  _loadedClientId == _servicoUpdateForm.getIdCliente())
                 Container(
                   padding: const EdgeInsets.only(right: 24),
                   child: ReportMenuActionButton(

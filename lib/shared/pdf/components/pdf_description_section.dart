@@ -41,7 +41,7 @@ class PdfDescriptionSection extends pw.StatelessWidget {
 
         final isLast = index == entries.length - 1;
 
-        final date = entry['data'] ?? '';
+        final date = entry['data'] ?? 'Não informado';
 
         return pw.Container(
           decoration: pw.BoxDecoration(

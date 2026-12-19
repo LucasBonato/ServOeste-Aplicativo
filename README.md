@@ -376,6 +376,7 @@ Build-time configuration lives in a .env file at the project root (copy .env.exa
 
 | Key                         | Default                           | Notes                                                                        |
 | --------------------------- | --------------------------------- | ---------------------------------------------------------------------------- |
+| OTEL_SDK_DISABLED           | false                             | Set true to disable exporting traces, logs, and metrics                     |
 | API_URL                     | http://localhost:8080/api/        | Backend base URL (ServerEndpoints.baseUrl)                                   |
 | OTEL_EXPORTER_OTLP_ENDPOINT | http://localhost:4318             | OTLP/HTTP endpoint of the traces/logs/metrics collector                      |
 | OTEL_LOG_LEVEL              | '' (all)                          | Minimum severity for exported log records ( race/debug/info/warn/error/atal/ |
